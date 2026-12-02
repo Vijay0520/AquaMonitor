@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import API from "../services/api";
 
 import {
   Droplets,
@@ -26,6 +27,38 @@ function LiveMonitoring({
   offlineSensors = [],
 }) {
   const [flowData, setFlowData] = useState([]);
+  const [backendSensors, setBackendSensors] = useState([]);
+const [backendLeakage, setBackendLeakage] = useState([]);
+const [backendConnected, setBackendConnected] = useState(false);
+
+useEffect(() => {
+  const fetchMonitoringData = async () => {
+    try {
+      const [readingsResponse, statusResponse, leakageResponse] =
+        await Promise.all([
+          API.get("/sensors/latest"),
+          API.get("/sensors/status"),
+          API.get("/leakage/detect"),
+        ]);
+
+      console.log("Latest Readings:", readingsResponse.data);
+      console.log("Sensor Status:", statusResponse.data);
+      console.log("Leakage Data:", leakageResponse.data);
+
+      setBackendConnected(true);
+
+    } catch (error) {
+      console.error("Backend API Error:", error.message);
+      setBackendConnected(false);
+    }
+  };
+
+  fetchMonitoringData();
+
+  const interval = setInterval(fetchMonitoringData, 5000);
+
+  return () => clearInterval(interval);
+}, []);
 
   const isSensorOnline = (sensor, index) =>
     !offlineSensors.includes(index) &&

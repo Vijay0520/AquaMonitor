@@ -2,7 +2,6 @@ import {
   Droplets,
   Activity,
   Wifi,
-  Gauge,
 } from "lucide-react";
 
 function Settings({
@@ -10,18 +9,26 @@ function Settings({
   setLeakageThreshold,
   consumptionThreshold,
   setConsumptionThreshold,
-  isConnected,
-  sensorCount = 3,
-  updateSensorCount,
+  esp32Status = "Unknown",
+  esp32LastHeartbeat = null,
 }) {
 
-  // Common card hover effect
   const cardHover =
     "transition-all duration-300 ease-in-out hover:-translate-y-1 hover:border-cyan-400/50 hover:shadow-xl hover:shadow-cyan-500/10";
 
-  // Common input styles
   const inputStyle =
     "bg-slate-800 border border-slate-700 rounded-lg p-3 text-white w-full md:w-64 focus:outline-none focus:ring-2 focus:ring-cyan-500/40 focus:border-cyan-400 transition-all duration-200";
+
+  const statusStyle =
+    esp32Status === "Online"
+      ? "bg-green-500/20 text-green-400"
+      : esp32Status === "Offline"
+      ? "bg-red-500/20 text-red-400"
+      : "bg-yellow-500/20 text-yellow-400";
+
+  const formattedHeartbeat = esp32LastHeartbeat
+    ? new Date(esp32LastHeartbeat).toLocaleString()
+    : "No heartbeat received yet";
 
   return (
     <div className="min-h-screen bg-slate-950 p-4 sm:p-6 lg:p-8">
@@ -41,7 +48,6 @@ function Settings({
       <div className={`group bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 mb-5 sm:mb-6 ${cardHover}`}>
 
         <div className="flex items-center gap-3 mb-5">
-
           <Droplets
             className="text-cyan-400 shrink-0 transition-transform duration-300 group-hover:scale-110"
             size={28}
@@ -50,7 +56,6 @@ function Settings({
           <h2 className="text-white text-lg sm:text-xl font-semibold">
             Leakage Detection
           </h2>
-
         </div>
 
         <label className="text-slate-300 block mb-3 text-sm sm:text-base">
@@ -81,7 +86,6 @@ function Settings({
       <div className={`group bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 mb-5 sm:mb-6 ${cardHover}`}>
 
         <div className="flex items-center gap-3 mb-5">
-
           <Activity
             className="text-green-400 shrink-0 transition-transform duration-300 group-hover:scale-110"
             size={28}
@@ -90,7 +94,6 @@ function Settings({
           <h2 className="text-white text-lg sm:text-xl font-semibold">
             Consumption Settings
           </h2>
-
         </div>
 
         <label className="text-slate-300 block mb-3 text-sm sm:text-base">
@@ -116,99 +119,71 @@ function Settings({
 
       </div>
 
-      {/* Sensor Configuration */}
-      <div className={`group bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 mb-5 sm:mb-6 ${cardHover}`}>
-
-        <div className="flex items-center gap-3 mb-5">
-
-          <Gauge
-            className="text-cyan-400 shrink-0 transition-transform duration-300 group-hover:scale-110"
-            size={28}
-          />
-
-          <h2 className="text-white text-lg sm:text-xl font-semibold">
-            Sensor Configuration
-          </h2>
-
-        </div>
-
-        <label className="text-slate-300 block mb-3 text-sm sm:text-base">
-          Number of Flow Sensors
-        </label>
-
-        <select
-          value={sensorCount}
-          onChange={(e) =>
-            updateSensorCount(Number(e.target.value))
-          }
-          className={inputStyle}
-        >
-          {Array.from({ length: 19 }, (_, i) => i + 2).map((count) => (
-            <option key={count} value={count}>
-              {count} Sensors
-            </option>
-          ))}
-        </select>
-
-        <div className="mt-4 space-y-2">
-
-          <p className="text-slate-400 text-sm">
-            Currently configured:{" "}
-            <span className="text-white font-semibold">
-              {sensorCount} sensors
-            </span>
-          </p>
-
-          <p className="text-cyan-400 text-sm">
-            Leakage detection sections: {sensorCount - 1}
-          </p>
-
-          <p className="text-slate-500 text-xs leading-5">
-            Each section represents the pipeline between two
-            adjacent flow sensors.
-          </p>
-
-        </div>
-
-      </div>
-
-      {/* System Status */}
+      {/* ESP32 System Status */}
       <div className={`group bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-6 ${cardHover}`}>
 
         <div className="flex items-center gap-3 mb-5">
-
           <Wifi
             className="text-cyan-400 shrink-0 transition-transform duration-300 group-hover:scale-110"
             size={28}
           />
 
           <h2 className="text-white text-lg sm:text-xl font-semibold">
-            System Status
+            ESP32 System Status
           </h2>
+        </div>
+
+        <div className="space-y-5">
+
+          {/* Device ID */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <span className="text-slate-300">
+              Device ID
+            </span>
+
+            <span className="text-white font-medium">
+              ESP32_01
+            </span>
+          </div>
+
+          {/* Connection Status */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <span className="text-slate-300">
+              Connection Status
+            </span>
+
+            <span className={`px-4 py-2 rounded-full text-sm w-fit ${statusStyle}`}>
+              {esp32Status}
+            </span>
+          </div>
+
+          {/* Last Heartbeat */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
+            <span className="text-slate-300">
+              Last Heartbeat
+            </span>
+
+            <span className="text-white text-sm sm:text-right break-words">
+              {formattedHeartbeat}
+            </span>
+          </div>
+
+          {/* Connection Method */}
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+            <span className="text-slate-300">
+              Connection Method
+            </span>
+
+            <span className="text-cyan-400 text-sm">
+              Backend Heartbeat
+            </span>
+          </div>
 
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
-
-          <span className="text-slate-300 text-sm sm:text-base">
-            ESP32 Connection
-          </span>
-
-          <span
-            className={`px-4 py-2 rounded-full text-sm w-fit ${
-              isConnected
-                ? "bg-green-500/20 text-green-400"
-                : "bg-red-500/20 text-red-400"
-            }`}
-          >
-            {isConnected ? "Connected" : "Disconnected"}
-          </span>
-
-        </div>
-
-        <p className="text-slate-400 text-xs sm:text-sm mt-4 leading-6">
-          Connection status will be updated automatically when
-          ESP32 integration is completed.
+        <p className="text-slate-400 text-xs sm:text-sm mt-5 leading-6">
+          ESP32 connection status is monitored automatically
+          through heartbeat messages received by the backend.
         </p>
 
       </div>
